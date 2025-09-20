@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, User, Phone, Loader2 } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import { useAuth } from '../contexts/AuthContext';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -8,6 +8,7 @@ interface AuthModalProps {
 }
 
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
+  const { signIn, signUp } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
@@ -18,65 +19,46 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     setError(null);
-    setMessage(null);
   };
 
-  const handleSignUp = async () => {
+  const handleSignUp = () => {
+    if (!formData.name || !formData.email || !formData.password) {
+      setError("Por favor, preencha nome, e-mail e senha.");
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
       setError('As senhas não coincidem.');
       return;
     }
-    if (formData.password.length < 6) {
-      setError('A senha deve ter no mínimo 6 caracteres.');
+
+    setLoading(true);
+    setError(null);
+
+    setTimeout(() => {
+      signUp(formData.email, formData.name, formData.phone);
+      setLoading(false);
+      onClose();
+    }, 4000); // Aumentado para 4 segundos
+  };
+
+  const handleSignIn = () => {
+    if (!formData.email || !formData.password) {
+      setError("Por favor, preencha e-mail e senha.");
       return;
     }
 
     setLoading(true);
     setError(null);
-    setMessage(null);
 
-    const { data, error } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
-      options: {
-        data: {
-          full_name: formData.name,
-          phone: formData.phone,
-        }
-      }
-    });
-
-    if (error) {
-      setError(error.message);
-    } else if (data.user?.identities?.length === 0) {
-      setError("Este e-mail já está em uso, mas não foi confirmado. Verifique seu e-mail.");
-    } else {
-      setMessage('Cadastro realizado! Verifique seu e-mail para confirmar sua conta.');
-    }
-    setLoading(false);
-  };
-
-  const handleSignIn = async () => {
-    setLoading(true);
-    setError(null);
-    setMessage(null);
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email: formData.email,
-      password: formData.password,
-    });
-
-    if (error) {
-      setError('E-mail ou senha inválidos.');
-    } else {
+    setTimeout(() => {
+      signIn(formData.email);
+      setLoading(false);
       onClose();
-    }
-    setLoading(false);
+    }, 4000); // Aumentado para 4 segundos
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -91,7 +73,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const resetState = () => {
     setFormData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
     setError(null);
-    setMessage(null);
     setLoading(false);
   };
 
@@ -158,7 +139,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           )}
           
           {error && <p className="text-red-500 text-sm text-center">{error}</p>}
-          {message && <p className="text-green-600 text-sm text-center">{message}</p>}
 
           <button type="submit" disabled={loading} className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors flex items-center justify-center disabled:bg-red-400">
             {loading ? <Loader2 className="animate-spin" /> : (isLogin ? 'Entrar' : 'Criar Conta')}

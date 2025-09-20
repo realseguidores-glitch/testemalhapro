@@ -11,6 +11,16 @@ export interface Team {
   leagues: {
     name: string;
   }
+  stock?: ProductStock[];
+}
+
+export interface ProductStock {
+  id: number;
+  team_id: number;
+  size: string;
+  stock_quantity: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CartItem {
@@ -29,6 +39,7 @@ export interface Profile {
   id: string;
   full_name: string;
   phone: string;
+  balance: number;
 }
 
 export interface Order {
@@ -45,11 +56,13 @@ export interface Order {
   }[];
 }
 
-
 export interface AuthContextType {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
   loading: boolean;
+  isMockUser: boolean;
   signOut: () => void;
+  signIn: (email: string) => void;
+  signUp: (email: string, name: string, phone: string) => void;
 }

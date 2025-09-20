@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, ShoppingBag, LogOut, ChevronDown } from 'lucide-react';
+import { User, ShoppingBag, LogOut, ChevronDown, Search, X, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { League } from '../types';
 
@@ -8,12 +8,15 @@ interface HeaderProps {
   leagues: League[];
   selectedLeague: number | 'all';
   onLeagueChange: (leagueId: number | 'all') => void;
+  searchTerm: string;
+  onSearchChange: (term: string) => void;
   onProfileClick: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ leagues, selectedLeague, onLeagueChange, onProfileClick }) => {
+const Header: React.FC<HeaderProps> = ({ leagues, selectedLeague, onLeagueChange, searchTerm, onSearchChange, onProfileClick }) => {
   const { user, profile, signOut } = useAuth();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -38,44 +41,86 @@ const Header: React.FC<HeaderProps> = ({ leagues, selectedLeague, onLeagueChange
             </div>
           </Link>
           
-          <div className="relative">
-            {user ? (
+          <div className="flex items-center gap-2">
+            <div className="relative flex items-center">
               <button
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center gap-2 p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
-              >
-                <User size={24} />
-                <span className="hidden md:inline font-semibold">{profile?.full_name?.split(' ')[0]}</span>
-                <ChevronDown size={16} className={`transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-            ) : (
-              <button
-                onClick={onProfileClick}
+                onClick={() => setIsSearchOpen(!isSearchOpen)}
+                aria-label="Buscar"
                 className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
               >
-                <User size={24} />
+                <Search size={24} />
               </button>
-            )}
+              {isSearchOpen && (
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center bg-white rounded-full shadow-lg border border-gray-200 p-1 animate-fade-in-right z-20">
+                  <input
+                    type="text"
+                    placeholder="Pesquisar camisa..."
+                    value={searchTerm}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    className="w-48 sm:w-64 px-3 py-1 bg-transparent focus:outline-none text-gray-700"
+                    autoFocus
+                  />
+                  <button
+                    onClick={() => {
+                      setIsSearchOpen(false);
+                      onSearchChange('');
+                    }}
+                    aria-label="Fechar busca"
+                    className="p-1 text-gray-500 hover:text-red-600"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              )}
+            </div>
 
-            {isDropdownOpen && user && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
-                <Link
-                  to="/meus-pedidos"
-                  onClick={() => setIsDropdownOpen(false)}
-                  className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  <ShoppingBag size={16} />
-                  Meus Pedidos
-                </Link>
+            <div className="relative">
+              {user ? (
                 <button
-                  onClick={handleSignOut}
-                  className="w-full text-left flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="flex items-center gap-2 p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
                 >
-                  <LogOut size={16} />
-                  Sair
+                  <User size={24} />
+                  <span className="hidden md:inline font-semibold">{profile?.full_name?.split(' ')[0]}</span>
+                  <ChevronDown size={16} className={`transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
-              </div>
-            )}
+              ) : (
+                <button
+                  onClick={onProfileClick}
+                  className="p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
+                >
+                  <User size={24} />
+                </button>
+              )}
+
+              {isDropdownOpen && user && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    <LayoutDashboard size={16} />
+                    Painel
+                  </Link>
+                  <Link
+                    to="/meus-pedidos"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    <ShoppingBag size={16} />
+                    Meus Pedidos
+                  </Link>
+                  <button
+                    onClick={handleSignOut}
+                    className="w-full text-left flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                  >
+                    <LogOut size={16} />
+                    Sair
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
         

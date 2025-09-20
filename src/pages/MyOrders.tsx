@@ -5,13 +5,18 @@ import { Order } from '../types';
 import { Loader2, Package, Calendar, Hash, DollarSign } from 'lucide-react';
 
 const MyOrders: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isMockUser } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchOrders = async () => {
-      if (!user) return;
+      if (!user || isMockUser) {
+        setLoading(false);
+        setOrders([]);
+        return;
+      }
+
       setLoading(true);
       const { data, error } = await supabase
         .from('orders')
@@ -28,7 +33,7 @@ const MyOrders: React.FC = () => {
     };
 
     fetchOrders();
-  }, [user]);
+  }, [user, isMockUser]);
 
   const getStatusChip = (status: string) => {
     switch (status) {

@@ -20,6 +20,8 @@ function Layout() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isProceedingToCheckout, setIsProceedingToCheckout] = useState(false);
 
   useEffect(() => {
     const fetchLeagues = async () => {
@@ -29,6 +31,14 @@ function Layout() {
     };
     fetchLeagues();
   }, []);
+
+  useEffect(() => {
+    // If the user just logged in and was trying to checkout
+    if (user && isProceedingToCheckout) {
+      setIsCheckoutOpen(true); // Open the checkout modal
+      setIsProceedingToCheckout(false); // Reset the flag
+    }
+  }, [user, isProceedingToCheckout]);
 
   const handleAddToCart = (team: Team) => {
     setSelectedTeam(team);
@@ -56,13 +66,25 @@ function Layout() {
 
   const handleGoToCheckout = () => {
     setIsCartOpen(false);
-    setIsCheckoutOpen(true);
+    if (user) {
+      setIsCheckoutOpen(true);
+    } else {
+      setIsProceedingToCheckout(true);
+      setIsAuthModalOpen(true);
+    }
   };
 
   const handleOrderSuccess = () => {
     alert('Pedido finalizado com sucesso! Você pode acompanhar o status em "Meus Pedidos".');
     setCartItems([]);
     setIsCheckoutOpen(false);
+  };
+
+  const handleAuthModalClose = () => {
+    setIsAuthModalOpen(false);
+    if (!user) {
+      setIsProceedingToCheckout(false);
+    }
   };
 
   const cartItemsCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -73,11 +95,13 @@ function Layout() {
         leagues={leagues}
         selectedLeague={selectedLeague}
         onLeagueChange={setSelectedLeague}
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
         onProfileClick={() => setIsAuthModalOpen(true)}
       />
       
       <main className="flex-grow">
-        <Outlet context={{ selectedLeague, handleAddToCart }} />
+        <Outlet context={{ selectedLeague, handleAddToCart, searchTerm }} />
       </main>
 
       <SizeModal
@@ -101,7 +125,7 @@ function Layout() {
         onClick={() => setIsCartOpen(true)}
       />
 
-      {!user && <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />}
+      <AuthModal isOpen={isAuthModalOpen} onClose={handleAuthModalClose} />
 
       <Checkout
         isOpen={isCheckoutOpen}

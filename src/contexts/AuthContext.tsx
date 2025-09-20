@@ -1,72 +1,63 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import React, { createContext, useState, useContext } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { Profile, AuthContextType } from '../types';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [isMockUser, setIsMockUser] = useState(false);
+  const loading = false; // Always false in mock mode
 
-  useEffect(() => {
-    const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+  const createFakeUser = (email: string, name: string, phone: string = '99 99999-9999') => {
+    const fakeUser: User = {
+      id: `fake-user-${Date.now()}`,
+      app_metadata: { provider: 'email' },
+      user_metadata: { full_name: name },
+      aud: 'authenticated',
+      created_at: new Date().toISOString(),
+      email: email,
+    } as any;
+
+    const fakeProfile: Profile = {
+      id: fakeUser.id,
+      full_name: name,
+      phone: phone,
+      balance: 0, // Novo usuário sempre começa com saldo zero
     };
 
-    getSession();
+    setUser(fakeUser);
+    setProfile(fakeProfile);
+    setIsMockUser(true);
+  }
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
-    const fetchProfile = async () => {
-      if (user) {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-        
-        if (error) {
-          console.error('Error fetching profile:', error);
-        } else {
-          setProfile(data);
-        }
-      } else {
-        setProfile(null);
-      }
-    };
-
-    fetchProfile();
-  }, [user]);
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  const signIn = (email: string) => {
+    createFakeUser(email, 'Usuário Fictício');
   };
 
-  const value = {
-    session,
+  const signUp = (email: string, name: string, phone: string) => {
+    createFakeUser(email, name, phone);
+  };
+
+  const signOut = () => {
+    setUser(null);
+    setProfile(null);
+    setIsMockUser(false);
+  };
+
+  const value: AuthContextType = {
+    session: user ? { user } as Session : null, // Fake session
     user,
     profile,
     loading,
+    isMockUser,
     signOut,
+    signIn,
+    signUp,
   };
 
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {

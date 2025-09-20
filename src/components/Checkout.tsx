@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, MapPin, CreditCard, User, Phone, Mail, Truck, Loader2, QrCode } from 'lucide-react';
+import { X, MapPin, CreditCard, User, Truck, Loader2, QrCode } from 'lucide-react';
 import { CartItem } from '../types';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
+import { calculateCartTotals } from '../utils/cartUtils';
 
 interface CheckoutProps {
   isOpen: boolean;
@@ -12,7 +13,7 @@ interface CheckoutProps {
 }
 
 const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose, cartItems, onOrderSuccess }) => {
-  const { user, profile } = useAuth();
+  const { user, profile, isMockUser } = useAuth();
   const [personalData, setPersonalData] = useState({ name: '', email: '', phone: '' });
   const [deliveryData, setDeliveryData] = useState({ cep: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '' });
   const [paymentMethod, setPaymentMethod] = useState('pix');
@@ -29,8 +30,7 @@ const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose, cartItems, onOrder
     }
   }, [user, profile, isOpen]);
 
-  const subtotal = cartItems.reduce((sum, item) => sum + (item.team.price * 0.30 * item.quantity), 0);
-  const total = subtotal; // Frete grátis
+  const { subtotal, discount, total } = calculateCartTotals(cartItems);
 
   const handlePersonalDataChange = (e: React.ChangeEvent<HTMLInputElement>) => setPersonalData({ ...personalData, [e.target.name]: e.target.value });
   const handleDeliveryDataChange = (e: React.ChangeEvent<HTMLInputElement>) => setDeliveryData({ ...deliveryData, [e.target.name]: e.target.value });
@@ -56,6 +56,14 @@ const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose, cartItems, onOrder
     e.preventDefault();
     setIsLoading(true);
 
+    if (isMockUser) {
+      setTimeout(() => {
+        setIsLoading(false);
+        onOrderSuccess();
+      }, 1000);
+      return;
+    }
+
     const orderData = {
       user_id: user?.id,
       customer_name: personalData.name,
@@ -69,6 +77,8 @@ const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose, cartItems, onOrder
         quantity: item.quantity, 
         price: item.team.price * 0.30 // Salva o preço com desconto
       })),
+      subtotal: subtotal,
+      discount: discount,
       total_amount: total,
       status: 'pending_payment',
       payment_method: paymentMethod,
@@ -140,8 +150,16 @@ const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose, cartItems, onOrder
                 );
               })}
               <div className="border-t border-gray-300 pt-4">
-                <div className="flex justify-between"><span>Subtotal:</span><span>R$ {subtotal.toFixed(2).replace('.', ',')}</span></div>
-                <div className="flex justify-between"><span className="text-green-600 font-semibold">Frete:</span><span className="text-green-600 font-semibold">Grátis</span></div>
+                <div className="space-y-2 mb-2">
+                  <div className="flex justify-between"><span>Subtotal:</span><span>R$ {subtotal.toFixed(2).replace('.', ',')}</span></div>
+                  {discount > 0 && (
+                    <div className="flex justify-between text-green-600 font-semibold">
+                      <span>Desconto (Leve 3, Pague 2):</span>
+                      <span>- R$ {discount.toFixed(2).replace('.', ',')}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between"><span className="text-green-600 font-semibold">Frete:</span><span className="text-green-600 font-semibold">Grátis</span></div>
+                </div>
                 <div className="flex justify-between text-lg font-bold border-t border-gray-300 pt-2 mt-2"><span>Total:</span><span className="text-red-600">R$ {total.toFixed(2).replace('.', ',')}</span></div>
               </div>
               <div>

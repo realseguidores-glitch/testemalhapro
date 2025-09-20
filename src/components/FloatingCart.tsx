@@ -1,6 +1,7 @@
 import React from 'react';
 import { Minus, Plus, X, ShoppingBag } from 'lucide-react';
 import { CartItem } from '../types';
+import { calculateCartTotals } from '../utils/cartUtils';
 
 interface FloatingCartProps {
   isOpen: boolean;
@@ -19,14 +20,14 @@ const FloatingCart: React.FC<FloatingCartProps> = ({
   onRemoveItem,
   onGoToCheckout
 }) => {
-  const total = cartItems.reduce((sum, item) => sum + (item.team.price * 0.30 * item.quantity), 0);
+  const { subtotal, discount, total, numberOfFreeItems } = calculateCartTotals(cartItems);
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-end z-50">
-      <div className="bg-white w-full max-w-md h-full overflow-y-auto">
-        <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-red-600 text-white">
+      <div className="bg-white w-full max-w-md h-full flex flex-col">
+        <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-red-600 text-white sticky top-0">
           <div className="flex items-center gap-2">
             <ShoppingBag size={24} />
             <h3 className="text-xl font-bold">Seu Carrinho</h3>
@@ -36,15 +37,21 @@ const FloatingCart: React.FC<FloatingCartProps> = ({
           </button>
         </div>
         
-        <div className="p-4">
+        <div className="flex-grow overflow-y-auto p-4">
           {cartItems.length === 0 ? (
-            <div className="text-center py-8">
+            <div className="text-center py-8 flex flex-col h-full justify-center items-center">
               <ShoppingBag size={48} className="mx-auto text-gray-300 mb-4" />
               <p className="text-gray-500">Seu carrinho está vazio</p>
             </div>
           ) : (
             <>
-              <div className="space-y-4 mb-6">
+              {numberOfFreeItems > 0 && (
+                <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-center mb-4">
+                  <p className="font-bold text-green-700">🎉 Leve 3, Pague 2! 🎉</p>
+                  <p className="text-sm text-green-600">Você ganhou {numberOfFreeItems} camisa(s) de graça!</p>
+                </div>
+              )}
+              <div className="space-y-4">
                 {cartItems.map((item) => {
                   const itemDiscountedPrice = item.team.price * 0.30;
                   return (
@@ -92,24 +99,38 @@ const FloatingCart: React.FC<FloatingCartProps> = ({
                   );
                 })}
               </div>
-              
-              <div className="border-t border-gray-200 pt-4">
-                <div className="flex justify-between items-center mb-4">
-                  <span className="text-xl font-bold">Total:</span>
-                  <span className="text-2xl font-bold text-red-600">
-                    R$ {total.toFixed(2).replace('.', ',')}
-                  </span>
-                </div>
-                <button 
-                  onClick={onGoToCheckout}
-                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
-                >
-                  Ir para Checkout
-                </button>
-              </div>
             </>
           )}
         </div>
+        
+        {cartItems.length > 0 && (
+          <div className="p-4 border-t border-gray-200 bg-white sticky bottom-0">
+            <div className="space-y-2 mb-4 text-sm">
+              <div className="flex justify-between">
+                <span>Subtotal:</span>
+                <span>R$ {subtotal.toFixed(2).replace('.', ',')}</span>
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-green-600 font-semibold">
+                  <span>Desconto (Leve 3, Pague 2):</span>
+                  <span>- R$ {discount.toFixed(2).replace('.', ',')}</span>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-between items-center mb-4 border-t border-gray-200 pt-2">
+              <span className="text-xl font-bold">Total:</span>
+              <span className="text-2xl font-bold text-red-600">
+                R$ {total.toFixed(2).replace('.', ',')}
+              </span>
+            </div>
+            <button 
+              onClick={onGoToCheckout}
+              className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+            >
+              Ir para Checkout
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
